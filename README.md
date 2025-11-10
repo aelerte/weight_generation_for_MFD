@@ -34,9 +34,9 @@ pip install flowpaths
 ## Usage
 Once you have installed flowpaths and your environment is active, you can run a small example to test:
 ```
-python scripts/exact_flow_decomposition.py -a data/abundances_2000_4_1.txt -g data/graph_2000_4_1.gfa -o solution_2000_4_1.json
+python scripts/exact_flow_decomposition.py -a example/abundances_2000_4_1.txt -g example/graph_2000_4_1.gfa -o example/solution_2000_4_1.json
 ```
-This should produce a solution consisting of paths and weights, written to `solution_2000_4_1.json`.
+This should produce a solution consisting of paths and weights, written to `solution_2000_4_1.json` in the example directory.
 
 ## License
 MIT license
