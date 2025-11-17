@@ -9,7 +9,6 @@ import time
 import json
 
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('-g', '--graph_file', dest='graph_file', type=str, required=True)
@@ -23,7 +22,7 @@ def main():
     abundance_file = args.abundance_file
 
     try:
-        runtime, nodes, edges, paths, weights = process_graph(graph_file, abundance_file)
+        runtime, nodes, edges, paths, weights = process_graph_k_least(graph_file, abundance_file)
         with open(output_file, "w") as f:
             json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
     except Exception as e:
@@ -71,6 +70,33 @@ def process_graph(graph_file, abundance_file):
     efd_model.solve()
     solution = efd_model.get_solution()
     time = efd_model.solve_statistics["mfd_solve_time"]
+    paths = solution["paths"]
+    weights = solution["weights"]
+    return time, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
+
+def process_graph_k_least(graph_file, abundance_file):
+    graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
+
+    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph.graph["id"] = f'graph_{graph_file}'
+
+    print('graph generated')
+
+    try:
+        klae_model = fp.kLeastAbsErrors(
+                neGraph,
+                k=4,
+                flow_attr="flow",
+                elements_to_ignore=neGraph.edges_to_ignore,
+                solution_weights_superset=[23, 8, 4, 24],
+                solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
+                )
+    except Exception as e: print(e)
+
+    print('model created')
+    klae_model.solve()
+    solution = klae_model.get_solution()
+    time = "TBI"
     paths = solution["paths"]
     weights = solution["weights"]
     return time, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
