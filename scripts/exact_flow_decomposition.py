@@ -59,47 +59,22 @@ def process_graph(graph_file, abundance_file):
 
     neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
     neGraph.graph["id"] = f'graph_{graph_file}'
+    start = time.time()
+    print(graph)
     efd_model = fp.MinFlowDecomp(
             neGraph,
             flow_attr="flow",
             subpath_constraints=neGraph.get_expanded_subpath_constraints(subpath_constraints_nodes),
             elements_to_ignore=neGraph.edges_to_ignore,
             # strict_subpath_constraints=constraints,
-            # solver_options = {"time_limit": 14400}
+            solver_options = {"time_limit": 14400}
         )
     efd_model.solve()
+    end = time.time()
     solution = efd_model.get_solution()
-    time = efd_model.solve_statistics["mfd_solve_time"]
     paths = solution["paths"]
     weights = solution["weights"]
-    return time, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
-
-def process_graph_k_least(graph_file, abundance_file):
-    graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
-
-    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
-    neGraph.graph["id"] = f'graph_{graph_file}'
-
-    print('graph generated')
-
-    try:
-        klae_model = fp.kLeastAbsErrors(
-                neGraph,
-                k=4,
-                flow_attr="flow",
-                elements_to_ignore=neGraph.edges_to_ignore,
-                solution_weights_superset=[23, 8, 4, 24],
-                solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
-                )
-    except Exception as e: print(e)
-
-    print('model created')
-    klae_model.solve()
-    solution = klae_model.get_solution()
-    time = "TBI"
-    paths = solution["paths"]
-    weights = solution["weights"]
-    return time, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
+    return end - start, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
 
 
 if __name__ == "__main__":

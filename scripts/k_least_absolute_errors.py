@@ -8,7 +8,8 @@ from copy import deepcopy
 import time
 import json
 from weight_generation_methods.powers_of_x import powers_of_x
-
+from weight_generation_methods.add_every_split import add_every_split
+from weight_generation_methods.cluster_based_k import cluster_based_k
 
 
 def main():
@@ -55,18 +56,44 @@ def convert_gfa_to_networkx(gfa_file, abundance_file):
                 network.nodes[line[1]]['sequence'] = line[2]
     return network, subpaths
 
+def minimum_path_cover(graph_file, abundance_file):
+    graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
+
+    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph.graph["id"] = f'graph_{graph_file}'
+
+    mpc_model = fp.MinPathCover(
+            neGraph,
+            elements_to_ignore=neGraph.edges_to_ignore,
+            subpath_constraints=neGraph.get_expanded_subpath_constraints(subpath_constraints_nodes))
+    mpc_model.solve()
+    solution = mpc_model.get_solution()
+    k = len(solution["paths"])
+    return k
+
 def process_graph_k_least(graph_file, abundance_file):
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
     neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
     neGraph.graph["id"] = f'graph_{graph_file}'
 
-    print('graph generated')
+    print('graph', graph_file)
 
-    k=4
+    k=minimum_path_cover(graph_file, abundance_file)
+    print(k)
 
-    weights = powers_of_x(2.5, k)
+    start = time.time()
+
+    print("before weights")
+    weights, half_weights = cluster_based_k(neGraph)
+    k = max(len(weights), k)
+    weights = weights + half_weights
     print(weights)
+    try:
+        if(len(list(filter(lambda x: x < 0.1, weights))) == 0):
+            weights.append(0)
+    except Exception as e:
+        print(e)
 
     try:
         klae_model = fp.kLeastAbsErrors(
@@ -81,11 +108,41 @@ def process_graph_k_least(graph_file, abundance_file):
 
     print('model created')
     klae_model.solve()
+    end = time.time()
     solution = klae_model.get_solution()
-    time = "TBI"
+    runtime = end - start
     paths = solution["paths"]
     weights = solution["weights"]
-    return time, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
+    return runtime, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
+
+def process_graph_k_least_with_k(graph_file, abundance_file, k):
+    graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
+
+    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph.graph["id"] = f'graph_{graph_file}'
+
+    print('graph', graph_file)
+
+    start = time.time()
+
+    try:
+        klae_model = fp.kLeastAbsErrors(
+                neGraph,
+                k=k,
+                flow_attr="flow",
+                elements_to_ignore=neGraph.edges_to_ignore,
+                solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
+                )
+    except Exception as e: print(e)
+
+    print('model created')
+    klae_model.solve()
+    end = time.time()
+    solution = klae_model.get_solution()
+    runtime = end - start
+    paths = solution["paths"]
+    weights = solution["weights"]
+    return runtime, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
 
 
 if __name__ == "__main__":
