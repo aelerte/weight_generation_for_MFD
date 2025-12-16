@@ -1,7 +1,16 @@
 import itertools
 import numpy as np
-from sklearn.cluster import AffinityPropagation
 import math as math
+import networkx as nx
+import argparse
+import flowpaths as fp
+import numpy as np
+import os
+import time
+from sklearn.cluster import KMeans
+from kneed import KneeLocator  
+from copy import deepcopy
+import json
 
 def cluster_based_k(graph):
     print("making weights")
@@ -27,13 +36,14 @@ def cluster_based_k(graph):
             parsed.append(node)
     except Exception as e: print(e)
     try:
-        centers, half_centers = cluster_centers(weights)
+        centers = cluster_centers(weights)
         weights = centers
     except Exception as e:
         print(e)
-    weights = remove_sums(weights)
     print(weights)
-    return weights, half_centers
+    weights = remove_sums(weights)
+    weights = weights + find_subs(weights)
+    return weights
 
 def find_connected_edges(node, edges):
     try:
@@ -63,33 +73,53 @@ def find_sum(weights, goal):
     weights = list(filter(lambda x: x > 1, weights))
     superset = itertools.chain.from_iterable(itertools.combinations(weights, r) for r in range(len(weights)+1))
     for set in superset:
-        if ((sum(set) / goal < 1.001) and (sum(set) / goal > 0.999)):
+        if ((sum(set) / goal < 1.01) and (sum(set) / goal > 0.99)):
             return True
     return False
 
-def cluster_centers(weights):
-    clusters = [[weights[0]]]
+def find_subs(weights):
     try:
-        for weight in weights:
-            appended = False
-            for cluster in clusters:
-                for ind, value in enumerate(cluster):
-                    if (weight != 0 and not appended and (value / weight) < 1.05 and (value / weight) > 0.95):
-                        cluster.append(weight)
-                        appended = True
-                    elif (weight == 0 and not appended and value < 0.01):
-                        cluster.append(0)
-                        appended = True
-            if (not appended and ind == (len(cluster) - 1)):
-                clusters.append([weight])
+        subs = []
+        for i in range(len(weights)):
+            for j in range(i, len(weights)):
+                subs.append(abs(weights[i] - weights[j]))
+        
+        centers = cluster_centers(subs)
     except Exception as e:
         print(e)
+    return centers
 
-        
-    centers = []
-    for cluster in clusters:
-        centers.append(sum(cluster) / len(cluster))
-    half_centers = []
-    for cluster in clusters:
-        half_centers.append(sum(cluster[:round((len(cluster))/2)]) / round((len(cluster))/2))
-    return centers, half_centers
+def cluster_centers(weights, min_k: int = 4, max_k: int = 50):
+    weights = list(zip(weights, [0] * len(weights)))
+    max_k = min(len(weights), max_k)
+    distortions = []
+    K_range = range(min_k, max_k + 1)
+    
+    for k in K_range:
+        kmeans = KMeans(n_clusters=k, random_state=0).fit(weights)
+        distortions.append(kmeans.inertia_)
+
+    try:
+        kneedle = KneeLocator(K_range, distortions, curve="convex", direction="decreasing")
+        best_k = kneedle.elbow
+        if best_k is None:
+            raise ValueError("KneeLocator did not find a valid elbow.")
+    except Exception as e:
+        print(f"[Warning] Skipping clustering: {e}")
+        # Use raw weights (rounded to int)
+        raw_weights = np.unique(np.round(weights).astype(int)).tolist()
+        print(f"Using all unique raw weights: {raw_weights}")
+        return raw_weights
+
+    print(f"Optimal number of clusters (k): {best_k}")
+    kmeans = KMeans(n_clusters=best_k, random_state=0).fit(weights)
+    centers = np.round(list(map(lambda x: x[0], kmeans.cluster_centers_))).astype(int)
+    print(f"Cluster centers: {centers}")
+
+    # # Remove the highest weight
+    # centers = centers[centers != centers.max()]
+
+    # Add a zero weights
+    # centers = np.append(centers, 0.0)  
+    
+    return centers.tolist()

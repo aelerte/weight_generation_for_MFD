@@ -1,0 +1,108 @@
+import flowpaths as fp
+import copy
+import networkx as nx
+from sklearn.cluster import KMeans
+from kneed import KneeLocator 
+
+def partial_weights(graph):
+    max_parallel = 1
+    try:
+        weights = []
+        parsed = []
+        edges = graph.edges
+        to_parse = []
+        to_parse.append(list(graph.nodes())[0].split('.')[0])
+        while (len(to_parse) > 0):
+            if (len(to_parse) > 1):
+                max_parallel = max_parallel + 1 
+            node = to_parse[0]
+            to_parse = to_parse[1:]
+            node_weight = graph.get_edge_data(str(node) + '.0',str(node) + '.1')['flow']
+            weights.append(node_weight)
+            connected_edges = find_connected_edges(node, edges)
+            for edge in connected_edges:
+                if (edge[1].split('.')[0] not in parsed) & (edge[1].split('.')[0] not in to_parse):
+                    to_parse.append(edge[1].split('.')[0])
+            weights.append(node_weight)
+            parsed.append(node)
+    except Exception as e: print(e)
+    try:
+        centers = cluster_centers(weights)
+        weights = centers
+    except Exception as e:
+        print(e)
+    
+    return centers
+
+def find_connected_edges(node, edges):
+    try:
+        connected_edges = list(filter(lambda x: x[0] == (str(node) + '.1'), edges))
+    except Exception as e:
+        print(e)
+    return connected_edges
+
+def find_subs(weights):
+    try:
+        subs = []
+        for i in range(len(weights)):
+            for j in range(i, len(weights)):
+                subs.append(abs(weights[i] - weights[j]))
+        
+        centers = cluster_centers(subs)
+    except Exception as e:
+        print(e)
+    return centers
+
+def cluster_centers(weights, min_k: int = 4, max_k: int = 50):
+    weights = list(zip(weights, [0] * len(weights)))
+    max_k = min(len(weights), max_k)
+    distortions = []
+    K_range = range(min_k, max_k + 1)
+    
+    for k in K_range:
+        kmeans = KMeans(n_clusters=k, random_state=0).fit(weights)
+        distortions.append(kmeans.inertia_)
+
+    try:
+        kneedle = KneeLocator(K_range, distortions, curve="convex", direction="decreasing")
+        best_k = kneedle.elbow
+        if best_k is None:
+            raise ValueError("KneeLocator did not find a valid elbow.")
+    except Exception as e:
+        print(f"[Warning] Skipping clustering: {e}")
+        # Use raw weights (rounded to int)
+        raw_weights = np.unique(np.round(weights).astype(int)).tolist()
+        print(f"Using all unique raw weights: {raw_weights}")
+        return raw_weights
+
+    print(f"Optimal number of clusters (k): {best_k}")
+    kmeans = KMeans(n_clusters=best_k, random_state=0).fit(weights)
+    centers = np.round(list(map(lambda x: x[0], kmeans.cluster_centers_))).astype(int)
+    print(f"Cluster centers: {centers}")
+
+    # # Remove the highest weight
+    # centers = centers[centers != centers.max()]
+
+    # Add a zero weights
+    # centers = np.append(centers, 0.0)  
+    
+    return centers.tolist()
+
+def reduce_graph(graph, paths, weights):
+    try:
+        new_graph = nx.DiGraph(graph, node_flow_attr="flow")
+    except Exception as e:
+        print("Failed graph copy", e)
+    for ind, path in enumerate(paths):
+        weight = weights[ind]
+        prev_node = path[0]
+        for node in path[1:]:
+            if (node.split('.')[1] == "1"):
+                prev_weight = new_graph.get_edge_data(prev_node, node)["flow"]
+                new_graph.remove_edge(prev_node, node)
+                new_weight = max(0, prev_weight - weight)
+                new_graph.add_edge(prev_node, node, flow=new_weight)
+            prev_node = node
+    cycles = list(nx.simple_cycles(new_graph))
+    print(cycles)
+    return new_graph
