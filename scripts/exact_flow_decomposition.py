@@ -1,10 +1,6 @@
-import networkx as nx
+import networkx as nx # type: ignore
 import argparse
-import flowpaths as fp
-import numpy as np
-import csv
-import os
-from copy import deepcopy
+import flowpaths as fp # type: ignore
 import time
 import json
 
@@ -22,10 +18,10 @@ def main():
     abundance_file = args.abundance_file
 
     try:
-        runtime, nodes, edges, paths, weights = process_graph_k_least(graph_file, abundance_file)
+        runtime, nodes, edges, paths, weights = process_graph(graph_file, abundance_file)
         with open(output_file, "w") as f:
             json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
-    except Exception as e:
+    except Exception:
         print(f"Failed for {graph_file}, {abundance_file}")
 
 

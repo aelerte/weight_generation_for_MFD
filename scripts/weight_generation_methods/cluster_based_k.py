@@ -1,16 +1,8 @@
 import itertools
 import numpy as np
 import math as math
-import networkx as nx
-import argparse
-import flowpaths as fp
-import numpy as np
-import os
-import time
-from sklearn.cluster import KMeans
-from kneed import KneeLocator  
-from copy import deepcopy
-import json
+from sklearn.cluster import KMeans # type: ignore
+from kneed import KneeLocator   # type: ignore
 
 def cluster_based_k(graph):
     print("making weights")
@@ -34,7 +26,8 @@ def cluster_based_k(graph):
                     to_parse.append(edge[1].split('.')[0])
             weights.append(node_weight)
             parsed.append(node)
-    except Exception as e: print(e)
+    except Exception as e: 
+        print(e)
     try:
         centers = cluster_centers(weights)
         weights = centers

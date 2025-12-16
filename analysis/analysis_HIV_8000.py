@@ -1,10 +1,6 @@
 import sys
-import glob
 import json
 import matplotlib.pyplot as plt
-import numpy as np
-from collections import defaultdict
-import os
 
 def main():
     plot_runtimes()
@@ -112,9 +108,6 @@ def plot_k():
     plt.show()
 
 def plot_average_weight():
-    MFD_k = []
-    klea_k = []
-
     klea_runtimes = []
     powers_of_2_runtimes = []
     cluster_subs_runtimes = []

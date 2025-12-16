@@ -1,9 +1,9 @@
 import itertools
 import numpy as np
-from sklearn.cluster import KMeans
-import flowpaths as fp
+from sklearn.cluster import KMeans # type: ignore
+import flowpaths as fp # type: ignore
 import math as math
-from kneed import KneeLocator 
+from kneed import KneeLocator  # type: ignore
 
 def mgs_with_clustering(graph):
     print("making weights")
@@ -27,7 +27,8 @@ def mgs_with_clustering(graph):
                     to_parse.append(edge[1].split('.')[0])
             weights.append(node_weight)
             parsed.append(node)
-    except Exception as e: print(e)
+    except Exception as e: 
+        print(e)
     try:
         centers = cluster_centers(weights)
         weights = centers

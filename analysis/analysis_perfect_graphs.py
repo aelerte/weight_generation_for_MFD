@@ -1,10 +1,6 @@
 import sys
-import glob
 import json
 import matplotlib.pyplot as plt
-import numpy as np
-from collections import defaultdict
-import os
 
 def main():
     plot_runtimes()
@@ -23,7 +19,6 @@ def plot_runtimes():
     for i in range (2,7):
         for j in range(0, 10):
             file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
-            times = []
             try:
                 with open(file, "r") as f:
                     data = json.load(f)
@@ -52,39 +47,20 @@ def plot_runtimes():
             except Exception:
                 print()
             file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
-            # try:
-            #     with open(file, "r") as f:
-            #         data = json.load(f)
-            #         times.append(data["time"])
-            # except Exception:
-            #     print()
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    partial_runtimes[i-2].append(data["time"])
+            except Exception:
+                print()
             # klea_runtimes[i-2].append(times[0])
             # powers_of_2_runtimes[i-2].append(times[1])
             # cluster_subs_runtimes[i-2].append(times[2])
             # mgs_runtimes[i-2].append(times[3])
             # partial_runtimes[i-2].append(times[4])
 
-    fig = plt.figure(figsize=(8, 5)) 
-
-    print(klea_runtimes)
-
-    labels=[]
-    # Fit a linear line: y = m*x + b
-    fig, ax = plt.subplots(figsize=(10, 6))
-
-    # data = []
-    # for i in range(len(klea_runtimes)):
-    #     data = data + [klea_runtimes[i], powers_of_2_runtimes[i], cluster_subs_runtimes[i], mgs_runtimes[i]]
-    #     labels = labels + ["Unoptimized solver" + str(i) + " haplotypes",
-    #                    "Powers of 2" + str(i) + " haplotypes", "Cluster with subtracting" + str(i) + " haplotypes"
-    #                    , "Cluster with MinGenSet" + str(i) + " haplotypes"]
-
     data=klea_runtimes + powers_of_2_runtimes + cluster_subs_runtimes + mgs_runtimes
     labels=["2","3","4","5","6","2","3","4","5","6","2","3","4","5","6","2","3","4","5","6",]
-    print(labels)
-    names=["Unoptimized solver", "Powers of 2", "Cluster with subtracting", "Cluster with MinGenSet"]
-    name_len = np.arange(len(names)) * 5 + 3
-    
     plt.title("        Unoptimized solver                   Powers of 2             Cluster with subtracting      Cluster with MinGenSet    ", loc='center')
     plt.boxplot(data, labels=labels,widths=0.2)
 
@@ -139,7 +115,7 @@ def plot_k():
                 cluster_subs_runtimes.append(times[2])
                 mgs_runtimes.append(times[3])
                 partial_runtimes.append(times[4])
-            except Exception as e:
+            except Exception:
                 print("Failed for ", i, j)
 
     plt.figure(figsize=(8, 5)) 
@@ -161,9 +137,6 @@ def plot_k():
     plt.show()
 
 def plot_average_weight():
-    MFD_k = []
-    klea_k = []
-
     klea_runtimes = []
     powers_of_2_runtimes = []
     cluster_subs_runtimes = []
@@ -205,7 +178,7 @@ def plot_average_weight():
                 cluster_subs_runtimes.append(times[2])
                 mgs_runtimes.append(times[3])
                 partial_runtimes.append(times[4])
-            except Exception as e:
+            except Exception:
                 print("Failed for ", i, j)
 
     plt.figure(figsize=(8, 5)) 
@@ -263,7 +236,7 @@ def plot_all_weights():
                 cluster_subs_runtimes.append(times[2])
                 mgs_runtimes.append(times[3])
                 partial_runtimes.append(times[4])
-            except Exception as e:
+            except Exception:
                 print("Failed for ", i, j)
     plt.figure(figsize=(8, 5)) 
 

@@ -1,8 +1,7 @@
-import flowpaths as fp
-import copy
-import networkx as nx
-from sklearn.cluster import KMeans
-from kneed import KneeLocator 
+import networkx as nx # type: ignore
+from sklearn.cluster import KMeans # type: ignore
+from kneed import KneeLocator  # type: ignore
+import numpy as np
 
 def partial_weights(graph):
     max_parallel = 1
@@ -25,7 +24,8 @@ def partial_weights(graph):
                     to_parse.append(edge[1].split('.')[0])
             weights.append(node_weight)
             parsed.append(node)
-    except Exception as e: print(e)
+    except Exception as e: 
+        print(e)
     try:
         centers = cluster_centers(weights)
         weights = centers

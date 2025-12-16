@@ -1,6 +1,6 @@
-import networkx as nx
+import networkx as nx # type: ignore
 import argparse
-import flowpaths as fp
+import flowpaths as fp # type: ignore
 import time
 import json
 from weight_generation_methods.cluster_based_k import cluster_based_k
@@ -87,7 +87,8 @@ def process_graph_no_weights(graph_file, abundance_file):
                 subpath_constraints=neGraph.get_expanded_subpath_constraints(subpath_constraints_nodes),
                 solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
                 )
-    except Exception as e: print(e)
+    except Exception as e: 
+        print(e)
 
     print('model created')
     klae_model.solve()
@@ -134,7 +135,8 @@ def process_graph_with_weights(graph_file, abundance_file, weight_function):
                 solution_weights_superset=weights,
                 solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
                 )
-    except Exception as e: print(e)
+    except Exception as e: 
+        print(e)
 
     print('model created')
     klae_model.solve()
@@ -187,7 +189,8 @@ def process_graph_with_partial_weights(graph_file, abundance_file):
                 subpath_constraints_coverage=0.4,
                 solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
                 )
-    except Exception as e: print(e)
+    except Exception as e: 
+        print(e)
 
     print('model created')
     klae_model.solve()
@@ -217,7 +220,8 @@ def process_graph_with_partial_weights(graph_file, abundance_file):
                 subpath_constraints_coverage=0.4,
                 solver_options={"external_solver": "gurobi", "threads": 8, "log_to_console": "true"}
                 )
-    except Exception as e: print("Bad graph", e)
+    except Exception as e: 
+        print("Bad graph", e)
 
     print('model created')
     try:
