@@ -6,6 +6,9 @@ import json
 
 
 def main():
+    """
+    runs the MFD solver for a specific graph instance
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('-g', '--graph_file', dest='graph_file', type=str, required=True)
     parser.add_argument('-a', '--abundance_file', dest='abundance_file', type=str, required=True)
@@ -27,6 +30,13 @@ def main():
 
 
 def convert_gfa_to_networkx(gfa_file, abundance_file):
+    """
+    convert_gfa_to_network converts a gfa file and abundance file to a weighted graph
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    :return graph constucted from the file information
+    """
     network = nx.DiGraph()
     network.graph["id"] = gfa_file
     subpaths = []
@@ -51,6 +61,12 @@ def convert_gfa_to_networkx(gfa_file, abundance_file):
 
 
 def process_graph(graph_file, abundance_file):
+    """
+    process_graph runs MFD solver on a graph with no weight optimization
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    """
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
     neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")

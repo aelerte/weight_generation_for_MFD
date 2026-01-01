@@ -1,13 +1,17 @@
 import networkx as nx # type: ignore
 import argparse
-import flowpaths as fp # type: ignore
+import flowpaths
 import time
 import json
+from noise_addition import add_noise
 from weight_generation_methods.cluster_based_k import cluster_based_k
 from weight_generation_methods.partial_weights import reduce_graph
 
 
 def main():
+    """
+    runs the k-least-absolute-erors solver for a specific graph instance
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('-g', '--graph_file', dest='graph_file', type=str, required=True)
     parser.add_argument('-a', '--abundance_file', dest='abundance_file', type=str, required=True)
@@ -29,6 +33,13 @@ def main():
 
 
 def convert_gfa_to_networkx(gfa_file, abundance_file):
+    """
+    convert_gfa_to_network converts a gfa file and abundance file to a weighted graph
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    :return graph constucted from the file information
+    """
     network = nx.DiGraph()
     network.graph["id"] = gfa_file
     subpaths = []
@@ -52,12 +63,19 @@ def convert_gfa_to_networkx(gfa_file, abundance_file):
     return network, subpaths
 
 def minimum_path_cover(graph_file, abundance_file):
+    """
+    minimum_path_cover calculates the minimum path cover for a graph 
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    :return MPC value for the graph
+    """
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
-    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph = flowpaths.NodeExpandedDiGraph(graph, node_flow_attr="flow")
     neGraph.graph["id"] = f'graph_{graph_file}'
 
-    mpc_model = fp.MinPathCover(
+    mpc_model = flowpaths.MinPathCover(
             neGraph,
             subpath_constraints=neGraph.get_expanded_subpath_constraints(subpath_constraints_nodes))
     mpc_model.solve()
@@ -66,9 +84,16 @@ def minimum_path_cover(graph_file, abundance_file):
     return k
 
 def process_graph_no_weights(graph_file, abundance_file):
+    """
+    process_graph_no_weights runs k-least-absolute-errors solver on a graph with no weight optimization
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    """
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
-    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph = flowpaths.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    noisy_graph = add_noise(neGraph)
     neGraph.graph["id"] = f'graph_{graph_file}'
 
     print('graph', graph_file)
@@ -79,8 +104,8 @@ def process_graph_no_weights(graph_file, abundance_file):
     start = time.time()
 
     try:
-        klae_model = fp.kLeastAbsErrors(
-                neGraph,
+        klae_model = flowpaths.kLeastAbsErrors(
+                noisy_graph,
                 k=k,
                 flow_attr="flow",
                 elements_to_ignore=neGraph.edges_to_ignore,
@@ -100,9 +125,16 @@ def process_graph_no_weights(graph_file, abundance_file):
     return runtime, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
 
 def process_graph_with_weights(graph_file, abundance_file, weight_function):
+    """
+    process_graph_no_weights runs k-least-absolute-errors solver on a graph with a weight optimization
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    :param weight_function: function that calculates the weight set for a graph
+    """
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
-    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph = flowpaths.NodeExpandedDiGraph(graph, node_flow_attr="flow")
     neGraph.graph["id"] = f'graph_{graph_file}'
 
     print('graph', graph_file)
@@ -119,6 +151,7 @@ def process_graph_with_weights(graph_file, abundance_file, weight_function):
         print(e)
     print(weights)
 
+    # append a 0 weight if the weight set does not contain a 
     try:
         if(len(list(filter(lambda x: x < 0.1, weights))) == 0):
             weights.append(0)
@@ -126,7 +159,7 @@ def process_graph_with_weights(graph_file, abundance_file, weight_function):
         print(e)
 
     try:
-        klae_model = fp.kLeastAbsErrors(
+        klae_model = flowpaths.kLeastAbsErrors(
                 neGraph,
                 k=k,
                 flow_attr="flow",
@@ -144,13 +177,21 @@ def process_graph_with_weights(graph_file, abundance_file, weight_function):
     solution = klae_model.get_solution()
     runtime = end - start
     paths = solution["paths"]
+    all_weights = weights
     weights = solution["weights"]
-    return runtime, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights
+    return runtime, neGraph.number_of_nodes(), neGraph.number_of_edges(), paths, weights, all_weights
 
 def process_graph_with_partial_weights(graph_file, abundance_file):
+    """
+    process_graph_with_partial_weights runs k-least-absolute-errors solver on a graph twice - once without a weight optimization and once with
+    each iteration solves for MPC / 2 paths
+
+    :param gfa_file: gfa file with graph information
+    :param abundance_file: file containing node abundances
+    """
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
-    neGraph = fp.NodeExpandedDiGraph(graph, node_flow_attr="flow")
+    neGraph = flowpaths.NodeExpandedDiGraph(graph, node_flow_attr="flow")
     neGraph.graph["id"] = f'graph_{graph_file}'
 
     print('graph', graph_file)
@@ -168,18 +209,13 @@ def process_graph_with_partial_weights(graph_file, abundance_file):
     except Exception as e:
         print(e)
     
-    print(weights)
     weights = sorted(weights)
     half_k = round(k/2)
     weights = weights[1:round(half_k * 1.5)]
     weights  = weights + weights
-    print(weights)
-
-    print(half_k)
-    print(weights)
 
     try:
-        klae_model = fp.kLeastAbsErrors(
+        klae_model = flowpaths.kLeastAbsErrors(
                 neGraph,
                 k=half_k,
                 flow_attr="flow",
@@ -210,7 +246,7 @@ def process_graph_with_partial_weights(graph_file, abundance_file):
         print("Graph failed", e)
 
     try:
-        klae_model2 = fp.kLeastAbsErrors(
+        klae_model2 = flowpaths.kLeastAbsErrors(
                 new_graph,
                 k=k - half_k,
                 flow_attr="flow",

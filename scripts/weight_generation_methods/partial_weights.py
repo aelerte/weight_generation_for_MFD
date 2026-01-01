@@ -1,9 +1,13 @@
 import networkx as nx # type: ignore
-from sklearn.cluster import KMeans # type: ignore
-from kneed import KneeLocator  # type: ignore
-import numpy as np
+from weight_generation_methods.cluster_based_k import find_connected_edges, cluster_centers
 
 def partial_weights(graph):
+    """
+    partial weights returns a set of weights for the partial weights weight assignment
+
+    :param graph: a NetworkX DAG
+    :return: set of weights for MFD of the graphs
+    """
     max_parallel = 1
     try:
         weights = []
@@ -34,65 +38,22 @@ def partial_weights(graph):
     
     return centers
 
-def find_connected_edges(node, edges):
-    try:
-        connected_edges = list(filter(lambda x: x[0] == (str(node) + '.1'), edges))
-    except Exception as e:
-        print(e)
-    return connected_edges
-
-def find_subs(weights):
-    try:
-        subs = []
-        for i in range(len(weights)):
-            for j in range(i, len(weights)):
-                subs.append(abs(weights[i] - weights[j]))
-        
-        centers = cluster_centers(subs)
-    except Exception as e:
-        print(e)
-    return centers
-
-def cluster_centers(weights, min_k: int = 4, max_k: int = 50):
-    weights = list(zip(weights, [0] * len(weights)))
-    max_k = min(len(weights), max_k)
-    distortions = []
-    K_range = range(min_k, max_k + 1)
-    
-    for k in K_range:
-        kmeans = KMeans(n_clusters=k, random_state=0).fit(weights)
-        distortions.append(kmeans.inertia_)
-
-    try:
-        kneedle = KneeLocator(K_range, distortions, curve="convex", direction="decreasing")
-        best_k = kneedle.elbow
-        if best_k is None:
-            raise ValueError("KneeLocator did not find a valid elbow.")
-    except Exception as e:
-        print(f"[Warning] Skipping clustering: {e}")
-        # Use raw weights (rounded to int)
-        raw_weights = np.unique(np.round(weights).astype(int)).tolist()
-        print(f"Using all unique raw weights: {raw_weights}")
-        return raw_weights
-
-    print(f"Optimal number of clusters (k): {best_k}")
-    kmeans = KMeans(n_clusters=best_k, random_state=0).fit(weights)
-    centers = np.round(list(map(lambda x: x[0], kmeans.cluster_centers_))).astype(int)
-    print(f"Cluster centers: {centers}")
-
-    # # Remove the highest weight
-    # centers = centers[centers != centers.max()]
-
-    # Add a zero weights
-    # centers = np.append(centers, 0.0)  
-    
-    return centers.tolist()
-
 def reduce_graph(graph, paths, weights):
+    """
+    reduce_graph removes a set of weighted paths from a graph
+
+    :param graph: a NetworkX DAG
+    :param paths: a set of paths to remove
+    :param weights: a set of weights for the paths
+    :return: a new graph without the paths
+    """
+    # create a copy of the graph
     try:
         new_graph = nx.DiGraph(graph, node_flow_attr="flow")
     except Exception as e:
         print("Failed graph copy", e)
+    
+    # remove paths by subracting path weights from abundances
     for ind, path in enumerate(paths):
         weight = weights[ind]
         prev_node = path[0]
@@ -103,6 +64,5 @@ def reduce_graph(graph, paths, weights):
                 new_weight = max(0, prev_weight - weight)
                 new_graph.add_edge(prev_node, node, flow=new_weight)
             prev_node = node
-    cycles = list(nx.simple_cycles(new_graph))
-    print(cycles)
+    
     return new_graph

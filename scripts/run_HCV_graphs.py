@@ -1,11 +1,4 @@
-import networkx as nx
-import argparse
-import flowpaths as fp
-import numpy as np
-import csv
 import os
-from copy import deepcopy
-import time
 import json
 from k_least_absolute_errors import process_graph_no_weights, process_graph_with_weights, process_graph_with_partial_weights
 from weight_generation_methods.powers_of_x import powers_of_x
@@ -13,13 +6,19 @@ from weight_generation_methods.cluster_based_k import cluster_based_k
 from weight_generation_methods.mgs_with_clustering import mgs_with_clustering
 
 def main():
+    """
+    runs all weight selection methods with the k-least-absolute-errors solver and HCV graphs
+    graph data is taken from the data file 
+    results are written to the solutions folder
+    """
     print(os.getcwd())
     for i in range (2,10):
         for j in range(0, 10):
-            graph_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\mod_graph.gfa"
-            output_file = "solutions\HCV_graphs\\no_weights\\" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
-            abundance_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\\node_abundances.txt"
-
+            if (i == 3 and (j == 1 or j == 0)):
+                continue
+            graph_file = "data/HCV_graphs/" + str(i) + "-strain_seed_" + str(j) + "/mod_graph.gfa"
+            output_file = "solutions/HCV_graphs/no_weights/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            abundance_file = "data/HCV_graphs/" + str(i) + "-strain_seed_" + str(j) + "/node_abundances.txt"
             try:
                 runtime, nodes, edges, paths, weights = process_graph_no_weights(graph_file, abundance_file)
                 with open(output_file, "w") as f:
@@ -27,52 +26,40 @@ def main():
             except Exception as e:
                 print(f"Failed (none) for {graph_file}, {abundance_file}", e)
 
-            graph_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\mod_graph.gfa"
-            output_file = "solutions\HCV_graphs\powers_of_2\\" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
-            abundance_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\\node_abundances.txt"
-
-            try:
-                runtime, nodes, edges, paths, weights = process_graph_with_weights(graph_file, abundance_file, powers_of_x)
-                with open(output_file, "w") as f:
-                    json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
-            except Exception as e:
-                print(f"Failed (powers 2) for {graph_file}, {abundance_file}", e)
-
-            graph_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\mod_graph.gfa"
-            output_file = "solutions\HCV_graphs\cluster_based_k\\" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
-            abundance_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\\node_abundances.txt"
-
-            try:
-                runtime, nodes, edges, paths, weights = process_graph_with_weights(graph_file, abundance_file, cluster_based_k)
-                with open(output_file, "w") as f:
-                    print(runtime, paths, weights)
-                    json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
-            except Exception as e:
-                print(f"Failed (cluster k) for {graph_file}, {abundance_file}", e)
-
-            # graph_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\mod_graph.gfa"
-            # output_file = "solutions\HCV_graphs\mgs\\" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
-            # abundance_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\\node_abundances.txt"
-
+            # output_file = "solutions/HCV_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
             # try:
-            #     runtime, nodes, edges, paths, weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
+            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, powers_of_x)
+            #     with open(output_file, "w") as f:
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (powers 2) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/HCV_graphs/cluster_based_k/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, cluster_based_k)
+            #     with open(output_file, "w") as f:
+            #         print(runtime, paths, weights)
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (cluster k) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/HCV_graphs/mgs/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
+            #     with open(output_file, "w") as f:
+            #         print(runtime, paths, weights)
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/HCV_graphs/partial_weights/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights = process_graph_with_partial_weights(graph_file, abundance_file)
             #     with open(output_file, "w") as f:
             #         print(runtime, paths, weights)
             #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
             # except Exception as e:
-            #     print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
-
-            graph_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\mod_graph.gfa"
-            output_file = "solutions\HCV_graphs\partial_weights\\" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
-            abundance_file = "data\HCV_graphs\\" + str(i) + "-strain_seed_" + str(j) + "\\node_abundances.txt"
-
-            try:
-                runtime, nodes, edges, paths, weights = process_graph_with_partial_weights(graph_file, abundance_file)
-                with open(output_file, "w") as f:
-                    print(runtime, paths, weights)
-                    json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
-            except Exception as e:
-                print(f"Failed (partial) for {graph_file}, {abundance_file}", e)
+            #     print(f"Failed (partial) for {graph_file}, {abundance_file}", e)
 
 
 if __name__ == "__main__":
