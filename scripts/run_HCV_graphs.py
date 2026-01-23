@@ -14,19 +14,17 @@ def main():
     print(os.getcwd())
     for i in range (2,10):
         for j in range(0, 10):
-            if (i == 3 and (j == 1 or j == 0)):
-                continue
             graph_file = "data/HCV_graphs/" + str(i) + "-strain_seed_" + str(j) + "/mod_graph.gfa"
-            output_file = "solutions/HCV_graphs/no_weights/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            output_file = "solutions/HCV_graphs/no_weights/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
             abundance_file = "data/HCV_graphs/" + str(i) + "-strain_seed_" + str(j) + "/node_abundances.txt"
-            try:
-                runtime, nodes, edges, paths, weights = process_graph_no_weights(graph_file, abundance_file)
-                with open(output_file, "w") as f:
-                    json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
-            except Exception as e:
-                print(f"Failed (none) for {graph_file}, {abundance_file}", e)
+            # try:
+            #     runtime, nodes, edges, paths, weights = process_graph_no_weights(graph_file, abundance_file)
+            #     with open(output_file, "w") as f:
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (none) for {graph_file}, {abundance_file}", e)
 
-            # output_file = "solutions/HCV_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            # output_file = "solutions/HCV_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
             # try:
             #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, powers_of_x)
             #     with open(output_file, "w") as f:
@@ -34,7 +32,7 @@ def main():
             # except Exception as e:
             #     print(f"Failed (powers 2) for {graph_file}, {abundance_file}", e)
 
-            # output_file = "solutions/HCV_graphs/cluster_based_k/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
+            # output_file = "solutions/HCV_graphs/cluster_based_k_agglomerative_clustering/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
             # try:
             #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, cluster_based_k)
             #     with open(output_file, "w") as f:
@@ -43,14 +41,14 @@ def main():
             # except Exception as e:
             #     print(f"Failed (cluster k) for {graph_file}, {abundance_file}", e)
 
-            # output_file = "solutions/HCV_graphs/mgs/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
-            # try:
-            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
-            #     with open(output_file, "w") as f:
-            #         print(runtime, paths, weights)
-            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
-            # except Exception as e:
-            #     print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
+            output_file = "solutions/HCV_graphs/mgs_agglomerative_clustering/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
+            try:
+                runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
+                with open(output_file, "w") as f:
+                    print(runtime, paths, weights)
+                    json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            except Exception as e:
+                print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
 
             # output_file = "solutions/HCV_graphs/partial_weights/" + str(i) + "-strain_seed_" + str(j) + "_solution.json"
             # try:

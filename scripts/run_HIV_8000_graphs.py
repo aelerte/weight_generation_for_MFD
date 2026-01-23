@@ -15,7 +15,7 @@ def main():
     for i in range (2,10):
         for j in range(0, 10):
             graph_file = "data/HIV_8000_graphs/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "/final_graph.gfa"
-            output_file = "solutions/HIV_8000_graphs/no_weights/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution.json"
+            output_file = "solutions/HIV_8000_graphs/no_weights/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution_64.json"
             abundance_file = "data/HIV_8000_graphs/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "/final_node_abundances.txt"
             # try:
             #     runtime, nodes, edges, paths, weights = process_graph_no_weights(graph_file, abundance_file)
@@ -24,29 +24,29 @@ def main():
             # except Exception as e:
             #     print(f"Failed (none) for {graph_file}, {abundance_file}", e)
 
-            # output_file = "solutions/HIV_8000_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution.json"
+            # output_file = "solutions/HIV_8000_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution_64.json"
             # try:
             #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, powers_of_x)
             #     with open(output_file, "w") as f:
             #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
             # except Exception as e:
             #     print(f"Failed (powers 2) for {graph_file}, {abundance_file}", e)
-
-            # output_file = "solutions/HIV_8000_graphs/cluster_based_k/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution.json"
-            # try:
-            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, cluster_based_k)
-            #     with open(output_file, "w") as f:
-            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
-            # except Exception as e:
-            #     print(f"Failed (cluster k) for {graph_file}, {abundance_file}", e)
-
-            output_file = "solutions/HIV_8000_graphs/mgs/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution.json"
+            
+            output_file = "solutions/HIV_8000_graphs/cluster_based_k_agglomerative_clustering/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution_64.json"
             try:
-                runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
+                runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, cluster_based_k)
                 with open(output_file, "w") as f:
                     json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
             except Exception as e:
-                print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
+                print(f"Failed (cluster k) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/HIV_8000_graphs/mgs_agglomerative_clustering/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution_64.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
+            #     with open(output_file, "w") as f:
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
 
             # output_file = "solutions/HIV_8000_graphs/partial_weights/" + str(i) + "-strain_seed_" + str(j + (i - 2) * 10) + "_solution.json"
             # try:

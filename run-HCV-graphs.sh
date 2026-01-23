@@ -1,14 +1,14 @@
 #!/bin/bash
 
-#SBATCH --job-name="HCV_no_weights"
+#SBATCH --job-name="HCV_mgs_agglomerative_clustering_64"
 #SBATCH --time=24:00:00
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem-per-cpu=2GB
+#SBATCH --cpus-per-task=16
+#SBATCH --mem-per-cpu=3968MB
 #SBATCH --partition=compute
 #SBATCH --account=Education-EEMCS-Courses-CSE3000 
-#SBATCH --output="HCV_no_weights.out"
-#SBATCH --error="error.err"
+#SBATCH --output="HCV_mgs_agglomerative_clustering_64.out"
+#SBATCH --error="error_HCV_mgs_agglomerative_clustering_64.err"
 
 
 echo "Starting job"
@@ -21,6 +21,6 @@ seed=0
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ls >> out
 ls -la >> out
-srun python scripts/run_HCV_graphs.py > HCV_no_weights.out
+srun python scripts/run_HCV_graphs.py > HCV_mgs_agglomerative_clustering_64.out
 
 echo "Finished, exiting"

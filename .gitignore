@@ -2,3 +2,7 @@ data
 figures
 solutions
 results
+analysis/quast
+results_old
+results_less_old
+results_even_less_old

@@ -1,52 +1,62 @@
+import csv
+import re
 import sys
 import json
 import matplotlib.pyplot as plt
+import numpy as np
+from Bio import SeqIO, Align
+from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
+from scipy.stats import pearsonr
+
+from path_accuracy import load_fasta_with_weight
 
 def main():
     plot_runtimes()
-    plot_k()
-    plot_average_weight()
-    plot_all_weights()
+    # process_fasta()
+    # plot_weight_acc_runtime()
+    # plot_average_weight()
+    # plot_all_weights()
 
 
 def plot_runtimes():
-    klea_runtimes = [[],[],[],[],[]]
-    powers_of_2_runtimes = [[],[],[],[],[]]
-    cluster_subs_runtimes = [[],[],[],[],[]]
-    mgs_runtimes = [[],[],[],[],[]]
-    partial_runtimes = [[],[],[],[],[]]
+    klea_runtimes = [[],[],[],[],[],[]]
+    powers_of_2_runtimes = [[],[],[],[],[],[]]
+    cluster_subs_runtimes = [[],[],[],[],[],[]]
+    mgs_runtimes = [[],[],[],[],[],[]]
+    partial_runtimes = [[],[],[],[],[],[]]
 
-    for i in range (2,7):
+    for i in range (2,8):
         for j in range(0, 10):
-            file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 with open(file, "r") as f:
                     data = json.load(f)
                     klea_runtimes[i-2].append(data["time"])
             except Exception:
                 print()
-            file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 with open(file, "r") as f:
                     data = json.load(f)
                     powers_of_2_runtimes[i-2].append(data["time"])
             except Exception:
                 print()
-            file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k_aglomerative_clusterin\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 with open(file, "r") as f:
                     data = json.load(f)
                     cluster_subs_runtimes[i-2].append(data["time"])
             except Exception:
                 print()
-            file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\mgs_aglomerative_clustering\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 with open(file, "r") as f:
                     data = json.load(f)
                     mgs_runtimes[i-2].append(data["time"])
             except Exception:
                 print()
-            file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 with open(file, "r") as f:
                     data = json.load(f)
@@ -59,16 +69,17 @@ def plot_runtimes():
             # mgs_runtimes[i-2].append(times[3])
             # partial_runtimes[i-2].append(times[4])
 
+    print(klea_runtimes)
     data=klea_runtimes + powers_of_2_runtimes + cluster_subs_runtimes + mgs_runtimes
-    labels=["2","3","4","5","6","2","3","4","5","6","2","3","4","5","6","2","3","4","5","6",]
+    labels=["2","3","4","5","6","7","2","3","4","5","6","7","2","3","4","5","6","7","2","3","4","5","6","7",]
     plt.title("        Unoptimized solver                   Powers of 2             Cluster with subtracting      Cluster with MinGenSet    ", loc='center')
-    plt.boxplot(data, labels=labels,widths=0.2)
+    plt.boxplot(data, labels=labels)
 
     # plt.xticks(name_len, names)
 
-    plt.axvline(x=5.5)
-    plt.axvline(x=10.5)
-    plt.axvline(x=15.5)
+    plt.axvline(x=6.5)
+    plt.axvline(x=12.5)
+    plt.axvline(x=18.5)
 
     plt.ylabel("Runtime (s)")
     plt.xlabel("Number of expected haplotypes in graph")
@@ -84,37 +95,37 @@ def plot_k():
     powers_of_2_runtimes = []
     cluster_subs_runtimes = []
     mgs_runtimes = []
-    partial_runtimes = []
+    # partial_runtimes = []
 
-    for i in range (2,9):
+    for i in range (6,7):
         for j in range(0, 10):
-            file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 times = []
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(len(data["paths"]))
-                file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(len(data["paths"]))
-                file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(len(data["paths"]))
-                file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(len(data["paths"]))
-                file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
-                with open(file, "r") as f:
-                    data = json.load(f)
-                    partial_runtimes.append(len(data["paths"]))
+                # file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+                # with open(file, "r") as f:
+                #     data = json.load(f)
+                #     partial_runtimes.append(len(data["paths"]))
                 klea_runtimes.append(times[0])
                 powers_of_2_runtimes.append(times[1])
                 cluster_subs_runtimes.append(times[2])
                 mgs_runtimes.append(times[3])
-                partial_runtimes.append(times[4])
+                # partial_runtimes.append(times[4])
             except Exception:
                 print("Failed for ", i, j)
 
@@ -145,7 +156,7 @@ def plot_average_weight():
 
     for i in range (2,9):
         for j in range(0, 10):
-            file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+            file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 times = []
                 with open(file, "r") as f:
@@ -154,22 +165,22 @@ def plot_average_weight():
                         times.append(sum(data["weights"]) / len(data["weights"]))
                     else: 
                         times.append(0)
-                file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     if (len(data["weights"]) > 0):
                         times.append(sum(data["weights"]) / len(data["weights"]))
                     else:
                         times.append(0)
-                file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(sum(data["weights"]) / len(data["weights"]))
-                file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(sum(data["weights"]) / len(data["weights"]))
-                file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(sum(data["weights"]) / len(data["weights"]))
@@ -211,23 +222,23 @@ def plot_all_weights():
         for j in range(0, 10):
             try:
                 times = []
-                file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\\no_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(data["weights"])
-                file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\powers_of_2\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(data["weights"])
-                file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\cluster_based_k\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(data["weights"])
-                file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\mgs\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(data["weights"])
-                file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + ".json"
+                file = "results\gridsearch_haplotypes_perfect_graphs\partial_weights\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     times.append(data["weights"])
@@ -278,6 +289,158 @@ def plot_all_weights():
     plt.savefig("figures/weights_perfect_graphs.png")
     plt.tight_layout()
     plt.show()
+
+def process_fasta():
+    table = ""
+    for i in range (2,10):
+        methods = ["cluster_based_k", "cluster_based_k_agglomerative_clustering", "mgs" , "mgs_agglomerative_clustering"]
+        for method in methods:
+            mismatches = []
+            misassemblies = []
+            assigned_paths = []
+            unique_assigned_paths = []
+            weight_assignments_k = []
+            for j in range(0, 10):
+                try:
+                    for method_2 in methods:
+                        file = "results\gridsearch_haplotypes_perfect_graphs\\" + method_2 + "\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+                        with open(file, "r") as f:
+                            print()
+                except Exception as e:
+                    continue
+                try:
+                    file = "analysis/quast/gridsearch_haplotypes/" + method + "/strain_"+  str(i) + "_seed_" + str(j) + "/report.txt"
+                    with open(file, "r") as f:
+                        rd = csv.reader(f, delimiter="\t", quotechar='"')
+                        for read in rd:
+                            if read != []:
+                                split_read = (" ".join(read[0].split()).split(" "))
+                                if (split_read[1] == "mismatches"):
+                                    mismatches.append(float(split_read[5]))
+                                if (split_read[1] == "misassemblies"):
+                                    misassemblies.append(float(split_read[2]))
+                except Exception as e:
+                    print(e)
+                    continue
+
+                path_weights_ref = []
+                path_weights = []
+                try:
+                    file = "analysis/quast/fasta_solutions/gridsearch_haplotypes_perfect_graphs/" + method + "/solution_2000_"+  str(i) + "_" + str(j) + ".fasta"
+                    with open(file, "r") as f:
+                        for record in SeqIO.parse(file, "fasta"):
+                            match = re.search(r"(\d+).(\d+)x", record.description)
+                            path_weights.append([record.name, float(match.group(0).split('x')[0])])
+                except Exception as e:
+                    print(e)
+                try:
+                    file = "data/gridsearch_haplotypes_perfect_graphs/true_haps_2000_" + str(i) + "_" + str(j) + ".fasta"
+                    with open(file, "r") as f:
+                        for record in SeqIO.parse(file, "fasta"):
+                            match = re.search(r"(\d+)x", record.description)
+                            path_weights_ref.append([record.name, float(match.group(0).split('x')[0])])
+                except Exception as e:
+                    print(e)
+                try:
+                    file = "analysis/quast/gridsearch_haplotypes/" + method + "/strain_"+  str(i) + "_seed_" + str(j) + "/contigs_reports/all_alignments_solution_2000_" + str(i) + "_" + str(j) + ".tsv"
+                    with open(file, "r") as f:
+                        rd = csv.reader(f, delimiter="\t", quotechar='"')
+                        for ind, read in enumerate(rd):
+                            if (ind % 2 == 1):
+                                path_ref = read[4]
+                                path = read[5]
+                                weight_ref = list(filter(lambda x: x[0] == path_ref, path_weights_ref))[0][1]
+                                weight = list(filter(lambda x: x[0] == path, path_weights))[0][1]
+                                weight_assignments_k.append([weight_ref, weight])
+                except Exception as e:
+                    print(e)
+
+                try:
+                    file = "analysis/quast/gridsearch_haplotypes/" + method + "/strain_"+  str(i) + "_seed_" + str(j) + "/contigs_reports/all_alignments_solution_2000_" + str(i) + "_" + str(j) + ".tsv"
+                    with open(file, "r") as f:
+                        rd = csv.reader(f, delimiter="\t", quotechar='"')
+                        ref_paths = []
+                        for ind, read in enumerate(rd):
+                            if (ind % 2 == 1):
+                                ref_paths.append(read[4])
+                        unique_assigned_paths.append(len(list(set(ref_paths))))
+                        assigned_paths.append(len(ref_paths))
+                except Exception as e:
+                    print(e)
+            print(method)
+            print(weight_assignments_k)
+            print(i, "weight assignments", np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0, weight_assignments_k))))
+
+            print(i, "unique paths", unique_assigned_paths)
+            print(i, "mismatches", np.mean(mismatches))
+            print(i, "misassemblies", np.mean(misassemblies))
+            if method == methods[0]:
+                table += "\multicolumn{6}{l}{\\begin{tabular}[c]{@{}c@{}}" + str(i) + "-strain perfect graphs\\\\ (" + str(len(unique_assigned_paths)) + " samples)\end{tabular}} \\\\ \n\hline \n"
+                table += method + " & \multirow{" + str(len(methods)) + "}{*}{" + "{:.2f}".format(round(np.mean(assigned_paths), 2)) + "} & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) +  " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0, weight_assignments_k))), 2)) + " \\\\ \n"
+            else:
+                table += method + " &  & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) + " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 1, weight_assignments_k))), 2)) + " \\\\ \n"
+        table += "\hline \n\hline \n"
+    table = table.replace(" nan ", " - ")
+    table = table.replace("{nan}", "{-}")
+    table = table.replace("no_weights", "No weights")
+    table = table.replace("powers_of_2", "Powers of 2")
+    table = table.replace("cluster_based_k_agglomerative_clustering", "CWS (AC)")
+    table = table.replace("cluster_based_k", "CWS (KMeans)")
+    table = table.replace("mgs_agglomerative_clustering", "CWMGS (AC)")
+    table = table.replace("mgs", "CWMGS (KMeans)")
+    print(table)    
+            
+def plot_weight_acc_runtime():
+    runtime_weight = []
+    for i in range (2,10):
+        for j in range(0, 10):
+            print("graph", i, j)
+            true_paths, true_weights = load_fasta_with_weight("data/gridsearch_haplotypes_perfect_graphs/true_haps_2000_" + str(i) + "_" + str(j) + ".fasta")
+            # true_paths = list(map(lambda x: x.seq, true_paths))
+            methods = ["powers_of_2", "cluster_based_k", "cluster_based_k_agglomerative_clustering", "mgs" , "mgs_agglomerative_clustering"]
+            for method in methods:
+                true_paths, true_weights = load_fasta_with_weight("data/gridsearch_haplotypes_perfect_graphs/true_haps_2000_" + str(i) + "_" + str(j) + ".fasta")
+                weights_curr = []
+                file = "results/gridsearch_haplotypes_perfect_graphs/" + method + "/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+                try:
+                    with open(file, "r") as f:
+                        data = json.load(f)
+                        all_weights = data["all_weights"]
+                        while(len(true_weights) > 0 and len(all_weights) > 0):
+                            least_changes_ind = [0, 0]
+                            score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                            for ind_tw, true_weight in enumerate(true_weights):
+                                for ind_w, weight in enumerate(all_weights):
+                                    if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                        least_changes_ind = [ind_w, ind_tw]
+                                        score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                            # powers_of_2_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                            # runtime_weight.append([data["time"], (abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]) / true_weights[least_changes_ind[1]]) if true_weights[least_changes_ind[1]] != 0 else 0])
+                            # runtime_weight.append([data["time"], len(data["all_weights"])])
+                            # runtime_weight.append([data["time"], (abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]))])
+                            weights_curr.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                            true_weights.remove(true_weights[least_changes_ind[1]])
+                            all_weights.remove(all_weights[least_changes_ind[0]])  
+                        print(weights_curr)
+                        # runtime_weight.append([data["time"], sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,weights_curr))) / len(weights_curr)])
+                        # runtime_weight.append([data["time"], len(data["all_weights"])])
+                        # runtime_weight.append([data["time"], len(data["all_weights"]) - i])
+                        # runtime_weight.append([data["time"], sum(list(map(lambda x: abs(x[0] - x[1]),weights_curr))) / len(weights_curr)])
+                except Exception as e:
+                    print(e)
+        # print(cluster_based_k_weight_assignments)
+        # for ass in cluster_based_k_weight_assignments:
+        #     print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else 0))
+        # print(i, "powers_of_2", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments))
+        # print(i, "cluster_based_k", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments))
+        # print(i, "mgs", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,mgs_weight_assignments))) / len(mgs_weight_assignments))
+    plt.yscale("log")
+    plt.xscale("log")
+    plt.scatter(list(map(lambda x: x[1], runtime_weight)), list(map(lambda x: x[0], runtime_weight)))
+    plt.show()
+
+    corr, _ = pearsonr(list(map(lambda x: x[1], runtime_weight)), list(map(lambda x: x[0], runtime_weight)))
+    print(corr)
 
 if __name__ == '__main__':
     sys.exit(main())

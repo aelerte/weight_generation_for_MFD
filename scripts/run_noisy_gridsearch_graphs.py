@@ -1,0 +1,65 @@
+import os
+import json
+from k_least_absolute_errors import process_graph_no_weights, process_graph_with_weights, process_graph_with_partial_weights
+from weight_generation_methods.powers_of_x import powers_of_x
+from weight_generation_methods.cluster_based_k import cluster_based_k
+from weight_generation_methods.mgs_with_clustering import mgs_with_clustering
+
+def main():
+    """
+    runs all weight selection methods with the k-least-absolute-errors solver and perfect graphs
+    graph data is taken from the data file 
+    results are written to the solutions folder
+    """
+    print(os.getcwd())
+    for i in range (2,10):
+        for j in range(0, 10):
+            graph_file = "data/noisy_graphs/graph_2000_" + str(i) + "_" + str(j) + ".gfa"
+            output_file = "solutions/noisy_graphs/no_weights/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+            abundance_file = "data/noisy_graphs/abundances_2000_" + str(i) + "_" + str(j) + ".txt"
+            # try:
+            #     runtime, nodes, edges, paths, weights = process_graph_no_weights(graph_file, abundance_file)
+            #     with open(output_file, "w") as f:
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (none) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/noisy_graphs/powers_of_2/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, powers_of_x)
+            #     with open(output_file, "w") as f:
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights,"all_weights": all_weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (powers 2) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/noisy_graphs/cluster_based_k_agglomerative_clustering/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, cluster_based_k)
+            #     with open(output_file, "w") as f:
+            #         print(runtime, paths, weights)
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (cluster k) for {graph_file}, {abundance_file}", e)
+
+            output_file = "solutions/noisy_graphs/mgs_agglomerative_clustering/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+            try:
+                runtime, nodes, edges, paths, weights, all_weights = process_graph_with_weights(graph_file, abundance_file, mgs_with_clustering)
+                with open(output_file, "w") as f:
+                    print(runtime, paths, weights)
+                    json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights, "all_weights": all_weights}, f)
+            except Exception as e:
+                print(f"Failed (mgs) for {graph_file}, {abundance_file}", e)
+
+            # output_file = "solutions/noisy_graphs/partial_weights/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+            # try:
+            #     runtime, nodes, edges, paths, weights = process_graph_with_partial_weights(graph_file, abundance_file)
+            #     with open(output_file, "w") as f:
+            #         print(runtime, paths, weights)
+            #         json.dump({ "time": runtime, "num_vertices": nodes, "num_edges": edges, "paths": paths, "weights": weights}, f)
+            # except Exception as e:
+            #     print(f"Failed (partial) for {graph_file}, {abundance_file}", e)
+
+            
+
+if __name__ == "__main__":
+    main()

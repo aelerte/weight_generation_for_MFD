@@ -93,7 +93,6 @@ def process_graph_no_weights(graph_file, abundance_file):
     graph, subpath_constraints_nodes = convert_gfa_to_networkx(graph_file, abundance_file)
 
     neGraph = flowpaths.NodeExpandedDiGraph(graph, node_flow_attr="flow")
-    noisy_graph = add_noise(neGraph)
     neGraph.graph["id"] = f'graph_{graph_file}'
 
     print('graph', graph_file)
@@ -105,7 +104,7 @@ def process_graph_no_weights(graph_file, abundance_file):
 
     try:
         klae_model = flowpaths.kLeastAbsErrors(
-                noisy_graph,
+                neGraph,
                 k=k,
                 flow_attr="flow",
                 elements_to_ignore=neGraph.edges_to_ignore,

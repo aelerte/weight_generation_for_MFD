@@ -3,6 +3,7 @@ import numpy
 import math as math
 from sklearn.cluster import KMeans # type: ignore
 from kneed import KneeLocator   # type: ignore
+from sklearn.cluster import AgglomerativeClustering # type: ignore
 
 def cluster_based_k(graph):
     """
@@ -131,28 +132,50 @@ def cluster_centers(weights, min_k: int = 4, max_k: int = 50):
     """
     weights = list(zip(weights, [0] * len(weights)))
     max_k = min(len(weights), max_k)
-    distortions = []
-    K_range = range(min_k, max_k + 1)
     
-    for k in K_range:
-        kmeans = KMeans(n_clusters=k, random_state=0).fit(weights)
-        distortions.append(kmeans.inertia_)
-
-    try:
-        kneedle = KneeLocator(K_range, distortions, curve="convex", direction="decreasing")
-        best_k = kneedle.elbow
-        if best_k is None:
-            raise ValueError("KneeLocator did not find a valid elbow.")
-    except Exception as e:
-        print(f"[Warning] Skipping clustering: {e}")
-        # Use raw weights (rounded to int)
-        raw_weights = numpy.unique(numpy.round(weights).astype(int)).tolist()
-        print(f"Using all unique raw weights: {raw_weights}")
-        return raw_weights
-
-    print(f"Optimal number of clusters (k): {best_k}")
-    kmeans = KMeans(n_clusters=best_k, random_state=0).fit(weights)
-    centers = numpy.round(list(map(lambda x: x[0], kmeans.cluster_centers_))).astype(int)
+    print(0.01 * max(weights)[0])
+    kmeans = AgglomerativeClustering(n_clusters=None, distance_threshold=(numpy.ceil(0.01 * max(weights)[0]))).fit(weights)
+    clusters = [[]*kmeans.n_clusters_ for _ in range(kmeans.n_clusters_)]
+    for ind, item in enumerate(kmeans.labels_):
+        clusters[item] += [(weights[ind][0])]
+    # centers = numpy.round(list(map(lambda x: x[0], kmeans.cluster_centers_))).astype(int)
+    centers = list(map(lambda x: sum(x) / len(x) if len(x) > 0 else 0, clusters))
     print(f"Cluster centers: {centers}")
+    return centers
 
-    return centers.tolist()
+# def cluster_centers(weights, min_k: int = 4, max_k: int = 50):
+#     """
+#     cluster_centers finds cluster centers for a set of weights
+
+#     :param weights: a set of weights
+#     :param min_k: minimum amount of clusters
+#     :param max_k: maximum amount of clusters
+#     :return: cluster centers for the weights
+#     """
+#     weights = list(zip(weights, [0] * len(weights)))
+#     max_k = min(len(weights), max_k)
+#     distortions = []
+#     K_range = range(min_k, max_k + 1)
+    
+#     for k in K_range:
+#         kmeans = KMeans(n_clusters=k, random_state=0).fit(weights)
+#         distortions.append(kmeans.inertia_)
+
+#     try:
+#         kneedle = KneeLocator(K_range, distortions, curve="convex", direction="decreasing")
+#         best_k = kneedle.elbow
+#         if best_k is None:
+#             raise ValueError("KneeLocator did not find a valid elbow.")
+#     except Exception as e:
+#         print(f"[Warning] Skipping clustering: {e}")
+#         # Use raw weights (rounded to int)
+#         raw_weights = numpy.unique(numpy.round(weights).astype(int)).tolist()
+#         print(f"Using all unique raw weights: {raw_weights}")
+#         return raw_weights
+
+#     print(f"Optimal number of clusters (k): {best_k}")
+#     kmeans = KMeans(n_clusters=best_k, random_state=0).fit(weights)
+#     centers = numpy.round(list(map(lambda x: x[0], kmeans.cluster_centers_))).astype(int)
+#     print(f"Cluster centers: {centers}")
+
+#     return centers.tolist()
