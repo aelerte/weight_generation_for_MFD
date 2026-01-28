@@ -61,19 +61,19 @@ def accuracy_compare():
         for j in range(0, 10):
             try:
                 for method_2 in methods:
-                    file = "results\gridsearch_haplotypes_perfect_graphs\\" + method_2 + "\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+                    # file = "results\gridsearch_haplotypes_perfect_graphs\\" + method_2 + "\solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                     # file = "results/HIV_8000_graphs/" + method_2  + "/" + str(i) + "-strain_seed_" + str((i-2)* 10 + j) + "_solution_64.json"
-                    # file = "results/HCV_graphs/" + method_2  + "/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
+                    file = "results/HCV_graphs/" + method_2  + "/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
                     with open(file, "r") as f:
                         print()
             except Exception as e:
                 continue
             for ind, method in enumerate(methods):
-                true_paths, true_weights = load_fasta_with_weight("data/gridsearch_haplotypes_perfect_graphs/true_haps_2000_" + str(i) + "_" + str(j) + ".fasta")
-                # true_paths, true_weights = load_fasta_with_weight_HIV("data/HIV_8000_reads/" + str(i) + "-strain_seed_" + str((i -2) * 10 + j)  + "/ground_truth_abundances.txt")
-                file = "results/gridsearch_haplotypes_perfect_graphs/" + method + "/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
+                # true_paths, true_weights = load_fasta_with_weight("data/gridsearch_haplotypes_perfect_graphs/true_haps_2000_" + str(i) + "_" + str(j) + ".fasta")
+                true_paths, true_weights = load_fasta_with_weight_HIV("data/HCV_reads/" + str(i) + "-strain_seed_" + str(j)  + "/ground_truth_abundances.txt")
+                #file = "results/gridsearch_haplotypes_perfect_graphs/" + method + "/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
                 # file = "results/HIV_8000_graphs/" + method  + "/" + str(i) + "-strain_seed_" + str((i-2)* 10 + j) + "_solution_64.json"
-                # file = "results/HCV_graphs/" + method  + "/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
+                file = "results/HCV_graphs/" + method  + "/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
                 with open(file, "r") as f:
                     data = json.load(f)
                     all_weights = data["all_weights"]
@@ -86,7 +86,7 @@ def accuracy_compare():
                                 if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
                                     least_changes_ind = [ind_w, ind_tw]
                                     score = abs(true_weights[ind_tw] - all_weights[ind_w])
-                        acs.append(abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]) / true_weights[least_changes_ind[1]] if true_weights[least_changes_ind[1]] != 0 else 1)
+                        acs.append(abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]) / true_weights[least_changes_ind[1]] if true_weights[least_changes_ind[1]] != 0 else all_weights[least_changes_ind[0]])
                         true_weights.remove(true_weights[least_changes_ind[1]])
                         all_weights.remove(all_weights[least_changes_ind[0]]) 
                     accuracies[ind].append(np.mean(acs))
@@ -151,7 +151,7 @@ def analyse_weight_set_accuracy_perfect_graphs():
             except Exception as e:
                 print(e)
         for ass in cluster_based_k_weight_assignments:
-            print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else 0))
+            print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else ass[1]))
         print(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],powers_of_2_weight_assignments)))
         print(i, "powers_of_2", np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],powers_of_2_weight_assignments))))
         print(i, "cluster_based_k", np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],cluster_based_k_weight_assignments))))

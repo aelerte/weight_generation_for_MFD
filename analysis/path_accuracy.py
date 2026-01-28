@@ -11,6 +11,8 @@ import re
 def main():
     # analyse_perfect_graphs()
     analyse_weight_set_accuracy_perfect_graphs()
+    analyse_weight_set_accuracy_HIV_graphs()
+    analyse_weight_set_accuracy_HCV_graphs()
 
 def analyse_perfect_graphs():
     for i in range (2,10):
@@ -98,6 +100,7 @@ def analyse_perfect_graphs():
     return 
 
 def analyse_HIV_graphs():
+    table_print = ""
     for i in range (2,10):
         all_accuracies_klea=[]
         all_accuracies_powers_of_2=[]
@@ -110,7 +113,7 @@ def analyse_HIV_graphs():
         for j in range(0, 10):
             print("graph", i, j)
             true_paths, true_weights = load_fasta_with_weight("data/HIV_8000_graphs/" + str(i) + "-strain_seed_" + str(j + 10 * (i - 2)) + "/ground_truth_abundances.txt")
-            true_paths = list(map(lambda x: x.seq, true_paths))
+            true_paths = list(map(lambda x: x, true_paths))
             file = "results/HIV_8000_graphs/no_weights/" + str(i) + "-strain_seed_" + str(j + 10 * (i - 2)) + "_solution.json"
             klea_paths = []
             klea_weights = []
@@ -176,10 +179,14 @@ def analyse_HIV_graphs():
             all_weight_pairs_cluster_based_k = all_weight_pairs_cluster_based_k + (list(map(lambda x: (x[1], x[2]), cluster_based_k_matching)))
             all_weight_pairs_mgs = all_weight_pairs_mgs + (list(map(lambda x: (x[1], x[2]), mgs_matching)))
         print(all_accuracies_klea)
-        print(i, "no_weights", np.mean(all_accuracies_klea), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 0, all_weight_pairs_klea))))
-        print(i, "powers_of_2", np.mean(all_accuracies_powers_of_2), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 0, all_weight_pairs_powers_of_2))))
-        print(i, "cluster_based_k", np.mean(all_accuracies_cluster_based_k), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 0, all_weight_pairs_cluster_based_k))))
-        print(i, "mgs", np.mean(all_accuracies_mgs), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 0, all_weight_pairs_mgs))))
+        print(i, "no_weights", np.mean(all_accuracies_klea), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1, all_weight_pairs_klea))))
+        print(i, "powers_of_2", np.mean(all_accuracies_powers_of_2), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1, all_weight_pairs_powers_of_2))))
+        print(i, "cluster_based_k", np.mean(all_accuracies_cluster_based_k), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1, all_weight_pairs_cluster_based_k))))
+        print(i, "mgs", np.mean(all_accuracies_mgs), np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1, all_weight_pairs_mgs))))
+        table_print += np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1), all_weight_pairs_powers_of_2)) + " & "
+        table_print += np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1), all_weight_pairs_cluster_based_k)) + " & "
+        table_print += np.mean(list(map(lambda x: np.abs(x[0] - x[1]) / x[0] if (x[0] > 0) else 1), all_weight_pairs_mgs)) + " & "
+    print(table_print)
     return 
 
 def match_paths(true_paths: list, paths: list, true_weights: list, weights: list):
@@ -204,6 +211,7 @@ def match_paths(true_paths: list, paths: list, true_weights: list, weights: list
 
 
 def analyse_weight_set_accuracy_perfect_graphs():
+    table_print = ""
     for i in range (2,10):
         powers_of_2_weight_assignments = []
         cluster_based_k_weight_assignments = []
@@ -211,7 +219,7 @@ def analyse_weight_set_accuracy_perfect_graphs():
         for j in range(0, 10):
             print("graph", i, j)
             true_paths, true_weights = load_fasta_with_weight("data/gridsearch_haplotypes_perfect_graphs/true_haps_2000_" + str(i) + "_" + str(j) + ".fasta")
-            true_paths = list(map(lambda x: x.seq, true_paths))
+            true_paths = list(map(lambda x: x, true_paths))
             file = "results/gridsearch_haplotypes_perfect_graphs/powers_of_2/solution_2000_" + str(i) + "_" + str(j) + "_64.json"
             try:
                 with open(file, "r") as f:
@@ -271,9 +279,190 @@ def analyse_weight_set_accuracy_perfect_graphs():
         print(cluster_based_k_weight_assignments)
         for ass in cluster_based_k_weight_assignments:
             print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else 0))
-        print(i, "powers_of_2", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments))
-        print(i, "cluster_based_k", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments))
-        print(i, "mgs", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,mgs_weight_assignments))) / len(mgs_weight_assignments))
+        table_print += str(i) + " & "
+        if (len(powers_of_2_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments), 2)) + " & "
+        else:
+            table_print += " - & "
+        if(len(cluster_based_k_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments), 2)) + " & "
+        else:
+            table_print  += " - & "
+        if (len(mgs_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],mgs_weight_assignments))) / len(mgs_weight_assignments), 2)) + " \\\\ \n"
+        else: 
+            table_print += " - \\\\ \n"
+    print(table_print)
+    return 
+
+def analyse_weight_set_accuracy_HIV_graphs():
+    table_print = ""
+    for i in range (2,6):
+        powers_of_2_weight_assignments = []
+        cluster_based_k_weight_assignments = []
+        mgs_weight_assignments = []
+        for j in range(0, 10):
+            print("graph", i, j)
+            true_paths, true_weights =  load_fasta_with_weight_HIV("data/HIV_8000_reads/" + str(i) + "-strain_seed_" + str((i - 2) * 10 + j) + "/ground_truth_abundances.txt")
+            true_paths = list(map(lambda x: x, true_paths))
+            file = "results/HIV_8000_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str((i - 2) * 10 + j) + "_solution_64.json"
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    all_weights = data["all_weights"]
+                    while(len(true_weights) > 0 and len(all_weights) > 0):
+                        least_changes_ind = [0, 0]
+                        score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                        for ind_tw, true_weight in enumerate(true_weights):
+                            for ind_w, weight in enumerate(all_weights):
+                                if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                    least_changes_ind = [ind_w, ind_tw]
+                                    score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                        powers_of_2_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                        true_weights.remove(true_weights[least_changes_ind[1]])
+                        all_weights.remove(all_weights[least_changes_ind[0]])  
+            except Exception as e:
+                print(e)
+            true_paths, true_weights =  load_fasta_with_weight_HIV("data/HIV_8000_reads/" + str(i) + "-strain_seed_" + str((i - 2) * 10 + j) + "/ground_truth_abundances.txt")
+            file = "results/HIV_8000_graphs/cluster_based_k/" + str(i) + "-strain_seed_" + str((i - 2) * 10 + j) + "_solution_64.json"  
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    all_weights = data["all_weights"]
+                    while(len(true_weights) > 0 and len(all_weights) > 0):
+                        least_changes_ind = [0, 0]
+                        score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                        for ind_tw, true_weight in enumerate(true_weights):
+                            for ind_w, weight in enumerate(all_weights):
+                                if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                    least_changes_ind = [ind_w, ind_tw]
+                                    score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                        cluster_based_k_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                        true_weights.remove(true_weights[least_changes_ind[1]])
+                        all_weights.remove(all_weights[least_changes_ind[0]])  
+            except Exception as e:
+                print(e)
+            true_paths, true_weights =  load_fasta_with_weight_HIV("data/HIV_8000_reads/" + str(i) + "-strain_seed_" + str((i - 2) * 10 + j) + "/ground_truth_abundances.txt")
+            file = "results/HIV_8000_graphs/mgs/" + str(i) + "-strain_seed_" + str((i - 2) * 10 + j) + "_solution_64.json"
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    all_weights = data["all_weights"]
+                    while(len(true_weights) > 0 and len(all_weights) > 0):
+                        least_changes_ind = [0, 0]
+                        score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                        for ind_tw, true_weight in enumerate(true_weights):
+                            for ind_w, weight in enumerate(all_weights):
+                                if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                    least_changes_ind = [ind_w, ind_tw]
+                                    score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                        mgs_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                        true_weights.remove(true_weights[least_changes_ind[1]])
+                        all_weights.remove(all_weights[least_changes_ind[0]])  
+            except Exception as e:
+                print(e)
+        print(cluster_based_k_weight_assignments)
+        for ass in cluster_based_k_weight_assignments:
+            print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else 0))
+        table_print += str(i) + " & "
+        if (len(powers_of_2_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments), 2)) + " & "
+        else:
+            table_print += " - & "
+        if(len(cluster_based_k_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments), 2)) + " & "
+        else:
+            table_print  += " - & "
+        if (len(mgs_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],mgs_weight_assignments))) / len(mgs_weight_assignments), 2)) + " \\\\ \n"
+        else: 
+            table_print += " - \\\\ \n"
+    print(table_print)
+    return 
+
+def analyse_weight_set_accuracy_HCV_graphs():
+    table_print = ""
+    for i in range (3,9):
+        powers_of_2_weight_assignments = []
+        cluster_based_k_weight_assignments = []
+        mgs_weight_assignments = []
+        for j in range(0, 10):
+            print("graph", i, j)
+            true_paths, true_weights =  load_fasta_with_weight_HIV("data/HCV_reads/" + str(i) + "-strain_seed_" + str(j) + "/ground_truth_abundances.txt")
+            true_paths = list(map(lambda x: x, true_paths))
+            file = "results/HCV_graphs/powers_of_2/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    all_weights = data["all_weights"]
+                    while(len(true_weights) > 0 and len(all_weights) > 0):
+                        least_changes_ind = [0, 0]
+                        score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                        for ind_tw, true_weight in enumerate(true_weights):
+                            for ind_w, weight in enumerate(all_weights):
+                                if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                    least_changes_ind = [ind_w, ind_tw]
+                                    score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                        powers_of_2_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                        true_weights.remove(true_weights[least_changes_ind[1]])
+                        all_weights.remove(all_weights[least_changes_ind[0]])  
+            except Exception as e:
+                print(e)
+            true_paths, true_weights =  load_fasta_with_weight_HIV("data/HCV_reads/" + str(i) + "-strain_seed_" + str(j) + "/ground_truth_abundances.txt")
+            file = "results/HCV_graphs/cluster_based_k/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"  
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    all_weights = data["all_weights"]
+                    while(len(true_weights) > 0 and len(all_weights) > 0):
+                        least_changes_ind = [0, 0]
+                        score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                        for ind_tw, true_weight in enumerate(true_weights):
+                            for ind_w, weight in enumerate(all_weights):
+                                if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                    least_changes_ind = [ind_w, ind_tw]
+                                    score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                        cluster_based_k_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                        true_weights.remove(true_weights[least_changes_ind[1]])
+                        all_weights.remove(all_weights[least_changes_ind[0]])  
+            except Exception as e:
+                print(e)
+            true_paths, true_weights =  load_fasta_with_weight_HIV("data/HCV_reads/" + str(i) + "-strain_seed_" + str(j) + "/ground_truth_abundances.txt")
+            file = "results/HCV_graphs/mgs/" + str(i) + "-strain_seed_" + str(j) + "_solution_64.json"
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    all_weights = data["all_weights"]
+                    while(len(true_weights) > 0 and len(all_weights) > 0):
+                        least_changes_ind = [0, 0]
+                        score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
+                        for ind_tw, true_weight in enumerate(true_weights):
+                            for ind_w, weight in enumerate(all_weights):
+                                if (abs(true_weights[ind_tw] - all_weights[ind_w]) < score):
+                                    least_changes_ind = [ind_w, ind_tw]
+                                    score = abs(true_weights[ind_tw] - all_weights[ind_w])
+                        mgs_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
+                        true_weights.remove(true_weights[least_changes_ind[1]])
+                        all_weights.remove(all_weights[least_changes_ind[0]])  
+            except Exception as e:
+                print(e)
+        print(cluster_based_k_weight_assignments)
+        for ass in cluster_based_k_weight_assignments:
+            print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else 0))
+        table_print += str(i) + " & "
+        if (len(powers_of_2_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments), 2)) + " & "
+        else:
+            table_print += " - & "
+        if(len(cluster_based_k_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments), 2)) + " & "
+        else:
+            table_print  += " - & "
+        if (len(mgs_weight_assignments) > 0):
+            table_print += str(np.round(sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],mgs_weight_assignments))) / len(mgs_weight_assignments), 2)) + " \\\\ \n"
+        else: 
+            table_print += " - \\\\ \n"
+    print(table_print)
     return 
 
 def load_fasta_with_weight(path):

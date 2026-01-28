@@ -337,9 +337,9 @@ def process_fasta():
             print(i, "misassemblies", np.mean(misassemblies))
             if method == methods[0]:
                 table += "\multicolumn{6}{l}{\\begin{tabular}[c]{@{}c@{}}" + str(i) + "-strain HIV graphs\\\\ (" + str(len(unique_assigned_paths)) + " samples)\end{tabular}} \\\\ \n\hline \n"
-                table += method + " & \multirow{" + str(len(methods)) + "}{*}{" + "{:.2f}".format(round(np.mean(assigned_paths), 2)) + "} & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) +  " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 1, weight_assignments_k))), 2)) + " \\\\ \n"
+                table += method + " & \multirow{" + str(len(methods)) + "}{*}{" + "{:.2f}".format(round(np.mean(assigned_paths), 2)) + "} & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) +  " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))), 2)) + " \\\\ \n"
             else:
-                table += method + " &  & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) + " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 1, weight_assignments_k))), 2)) + " \\\\ \n"
+                table += method + " &  & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) + " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))), 2)) + " \\\\ \n"
         table += "\hline \n\hline \n"
     table = table.replace(" nan ", " - ")
     table = table.replace("{nan}", "{-}")

@@ -12,9 +12,9 @@ from scipy.stats import pearsonr
 from path_accuracy import load_fasta_with_weight
 
 def main():
-    plot_runtimes()
-    # process_fasta()
-    # plot_weight_acc_runtime()
+    # plot_runtimes()
+    process_fasta()
+    plot_weight_acc_runtime()
     # plot_average_weight()
     # plot_all_weights()
 
@@ -292,8 +292,12 @@ def plot_all_weights():
 
 def process_fasta():
     table = ""
+    weight_assignments_no_weights = []
+    weight_assignments_powers_of_2 = []
+    weight_assignments_cluster_based_k = []
+    weight_assignments_mgs = []
     for i in range (2,10):
-        methods = ["cluster_based_k", "cluster_based_k_agglomerative_clustering", "mgs" , "mgs_agglomerative_clustering"]
+        methods = ["no_weights", "powers_of_2", "cluster_based_k", "mgs"]
         for method in methods:
             mismatches = []
             misassemblies = []
@@ -367,18 +371,26 @@ def process_fasta():
                         assigned_paths.append(len(ref_paths))
                 except Exception as e:
                     print(e)
+                match method:
+                    case "no_weights":
+                        weight_assignments_no_weights.append(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))))
+                    case "powers_of_2":
+                        weight_assignments_powers_of_2.append(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))))
+                    case "cluster_based_k":
+                        weight_assignments_cluster_based_k.append(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))))
+                    case "mgs":
+                        weight_assignments_mgs.append(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))))
             print(method)
             print(weight_assignments_k)
-            print(i, "weight assignments", np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0, weight_assignments_k))))
-
+            print(i, "weight assignments", np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))))
             print(i, "unique paths", unique_assigned_paths)
             print(i, "mismatches", np.mean(mismatches))
             print(i, "misassemblies", np.mean(misassemblies))
             if method == methods[0]:
                 table += "\multicolumn{6}{l}{\\begin{tabular}[c]{@{}c@{}}" + str(i) + "-strain perfect graphs\\\\ (" + str(len(unique_assigned_paths)) + " samples)\end{tabular}} \\\\ \n\hline \n"
-                table += method + " & \multirow{" + str(len(methods)) + "}{*}{" + "{:.2f}".format(round(np.mean(assigned_paths), 2)) + "} & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) +  " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0, weight_assignments_k))), 2)) + " \\\\ \n"
+                table += method + " & \multirow{" + str(len(methods)) + "}{*}{" + "{:.2f}".format(round(np.mean(assigned_paths), 2)) + "} & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) +  " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))), 2)) + " \\\\ \n"
             else:
-                table += method + " &  & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) + " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 1, weight_assignments_k))), 2)) + " \\\\ \n"
+                table += method + " &  & " + "{:.2f}".format(round(np.mean(unique_assigned_paths), 2)) + " & " + "{:.2f}".format(round(np.mean(misassemblies), 2)) + " & " + "{:.2f}".format(round(np.mean(mismatches), 2)) + " & " + "{:.2f}".format(round(np.mean(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1], weight_assignments_k))), 2)) + " \\\\ \n"
         table += "\hline \n\hline \n"
     table = table.replace(" nan ", " - ")
     table = table.replace("{nan}", "{-}")
@@ -388,6 +400,23 @@ def process_fasta():
     table = table.replace("cluster_based_k", "CWS (KMeans)")
     table = table.replace("mgs_agglomerative_clustering", "CWMGS (AC)")
     table = table.replace("mgs", "CWMGS (KMeans)")
+
+    f, ax = plt.subplots(constrained_layout=True)
+    methods_readable = ["No weights", "Powers of 2", "CWS", "CWM"]
+    # ax.set_yscale("log")
+    print(weight_assignments_no_weights)
+
+    ax.boxplot([weight_assignments_no_weights, weight_assignments_powers_of_2, weight_assignments_cluster_based_k, weight_assignments_mgs], labels=methods_readable)
+    ax.set_ylim(bottom=0)
+    ax.grid(True, linestyle='--', alpha=0.6, axis="y")
+    ax.legend()
+    f.set_figheight(5)
+    f.set_figwidth(2)
+    plt.ylabel("Average weight error")
+    plt.xlabel("Weight generation method")
+    plt.ylim(0, 10)
+    plt.tight_layout()
+    plt.show()
     print(table)    
             
 def plot_weight_acc_runtime():
@@ -406,6 +435,7 @@ def plot_weight_acc_runtime():
                     with open(file, "r") as f:
                         data = json.load(f)
                         all_weights = data["all_weights"]
+                        len_w = len(all_weights)
                         while(len(true_weights) > 0 and len(all_weights) > 0):
                             least_changes_ind = [0, 0]
                             score = abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]])
@@ -415,14 +445,14 @@ def plot_weight_acc_runtime():
                                         least_changes_ind = [ind_w, ind_tw]
                                         score = abs(true_weights[ind_tw] - all_weights[ind_w])
                             # powers_of_2_weight_assignments.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
-                            # runtime_weight.append([data["time"], (abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]) / true_weights[least_changes_ind[1]]) if true_weights[least_changes_ind[1]] != 0 else 0])
+                            # runtime_weight.append([data["time"], (abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]) / true_weights[least_changes_ind[1]]) if true_weights[least_changes_ind[1]] != 0 else x[1]])
                             # runtime_weight.append([data["time"], len(data["all_weights"])])
                             # runtime_weight.append([data["time"], (abs(true_weights[least_changes_ind[1]] - all_weights[least_changes_ind[0]]))])
                             weights_curr.append([true_weights[least_changes_ind[1]], all_weights[least_changes_ind[0]]])
                             true_weights.remove(true_weights[least_changes_ind[1]])
                             all_weights.remove(all_weights[least_changes_ind[0]])  
                         print(weights_curr)
-                        # runtime_weight.append([data["time"], sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,weights_curr))) / len(weights_curr)])
+                        runtime_weight.append([data["time"], sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) * len_w if x[0] != 0 else x[1],weights_curr))) / len(weights_curr)])
                         # runtime_weight.append([data["time"], len(data["all_weights"])])
                         # runtime_weight.append([data["time"], len(data["all_weights"]) - i])
                         # runtime_weight.append([data["time"], sum(list(map(lambda x: abs(x[0] - x[1]),weights_curr))) / len(weights_curr)])
@@ -430,10 +460,10 @@ def plot_weight_acc_runtime():
                     print(e)
         # print(cluster_based_k_weight_assignments)
         # for ass in cluster_based_k_weight_assignments:
-        #     print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else 0))
-        # print(i, "powers_of_2", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments))
-        # print(i, "cluster_based_k", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments))
-        # print(i, "mgs", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else 0,mgs_weight_assignments))) / len(mgs_weight_assignments))
+        #     print(ass[0], ass[1], (abs((ass[0] - ass[1]) / ass[0]) if ass[0] != 0 else x[1]))
+        # print(i, "powers_of_2", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],powers_of_2_weight_assignments))) / len(powers_of_2_weight_assignments))
+        # print(i, "cluster_based_k", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],cluster_based_k_weight_assignments))) / len(cluster_based_k_weight_assignments))
+        # print(i, "mgs", sum(list(map(lambda x: abs((x[0] - x[1]) / x[0]) if x[0] != 0 else x[1],mgs_weight_assignments))) / len(mgs_weight_assignments))
     plt.yscale("log")
     plt.xscale("log")
     plt.scatter(list(map(lambda x: x[1], runtime_weight)), list(map(lambda x: x[0], runtime_weight)))
